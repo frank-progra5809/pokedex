@@ -1,0 +1,9 @@
+body{
+    scroll-behavior: smooth;
+}
+.card-poke{
+    transition: transform .15s ease-in-out; cursor: pointer;
+}
+img.pixelated{
+    image-rendering: pixelated;
+}
