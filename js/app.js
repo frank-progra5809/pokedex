@@ -1,24 +1,24 @@
 // app.js
-import { listPokemon, getPokemonByNameOrUrl } from './api.js';
+import { listPokemon, getPokemonByNameOrUrl, listTypes, getType } from './api.js';
 import { getFavs, addFav, removeFav, isFav } from './favorites.js';
 import { showLoader, switchView, renderCards, renderPageInfo } from './ui.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-  // ===== Helpers seguros =====
+  // ===== Helpers =====
   const $id = (id) => {
     const el = document.getElementById(id);
     if (!el) throw new Error(`No existe el elemento con id #${id}`);
     return el;
   };
 
-  // ===== Estado de la app =====
+  // ===== Estado =====
   let limit = 24;
   let page = 1;
   let totalPages = 1;
   let offset = 0;
   let currentList = [];   // [{name,img,id}]
-  let currentType = '';   // nombre del tipo o ''
-  let searchTerm = '';    // búsqueda por nombre
+  let currentType = '';   // '' | 'fire' | 'water' ...
+  let searchTerm = '';
   let currentDetail = null;
   let chart = null;
 
@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $id('typeSelect').addEventListener('change', async (e) => {
-    currentType = e.target.value; // '' o nombre del tipo (fire, water…)
+    currentType = e.target.value; // '' o nombre del tipo
     page = 1; offset = 0;
     await loadPage(page);
   });
@@ -68,21 +68,18 @@ document.addEventListener('DOMContentLoaded', () => {
       addFav(name);
       Swal.fire('Agregado', `${name} se agregó a favoritos.`, 'success');
     }
-    renderFiltered(); // refresca cartelitos de favorito en la grilla
+    renderFiltered(); // refresca indicadores en la grilla
     updateFavButton();
   });
 
-  // ===== Carga de tipos (directo a la API para no tocar api.js) =====
+  // ===== Carga de tipos (desde api.js) =====
   async function loadTypes() {
     try {
-      const res = await fetch('https://pokeapi.co/api/v2/type');
-      if (!res.ok) throw new Error('Error cargando tipos');
-      const data = await res.json(); // { results: [{name,url}] }
+      const data = await listTypes();
       const sel = $id('typeSelect');
       sel.innerHTML = '<option value="">Todos</option>';
       data.results.forEach(t => {
-        // Filtra tipos especiales si molestan (shadow/unknown), opcional:
-        if (t.name === 'shadow' || t.name === 'unknown') return;
+        if (t.name === 'shadow' || t.name === 'unknown') return; // opcional
         const opt = document.createElement('option');
         opt.value = t.name;
         opt.textContent = t.name;
@@ -101,10 +98,8 @@ document.addEventListener('DOMContentLoaded', () => {
     showLoader(true);
     try {
       if (currentType) {
-        // Paginación manual por tipo
-        const res = await fetch(`https://pokeapi.co/api/v2/type/${currentType}`);
-        if (!res.ok) throw new Error('Error cargando el tipo');
-        const t = await res.json(); // { pokemon: [{pokemon:{name,url}, slot}, ...] }
+        // Paginación manual por tipo usando api.js
+        const t = await getType(currentType);
         const all = t.pokemon.map(p => p.pokemon); // [{name,url}]
         totalPages = Math.max(1, Math.ceil(all.length / limit));
         const slice = all.slice(offset, offset + limit);
@@ -113,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Paginación normal
         const data = await listPokemon(limit, offset);
         totalPages = Math.ceil(data.count / limit);
-        currentList = await hydrateList(data.results); // results = [{name,url}]
+        currentList = await hydrateList(data.results); // [{name,url}]
       }
 
       renderFiltered();
@@ -129,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // ===== Hidratar listado: añade img e id a cada item =====
+  // ===== Hidratar listado: añade img e id =====
   async function hydrateList(items) {
     const arr = await Promise.all(items.map(async (it) => {
       const d = await getPokemonByNameOrUrl(it.url || it.name);
@@ -192,7 +187,9 @@ document.addEventListener('DOMContentLoaded', () => {
       col.className = 'col-6 col-sm-4 col-md-3 col-lg-2';
       col.innerHTML = `
         <div class="card card-poke text-center p-2 h-100">
-          <img class="img-fluid pixelated mx-auto" src="${d.sprites?.front_default || ''}" alt="${d.name}">
+          <img class="img-fluid pixelated mx-auto"
+               src="${d.sprites?.front_default || d.sprites?.other?.['official-artwork']?.front_default || 'https://via.placeholder.com/96'}"
+               alt="${d.name}">
           <div class="mt-1">
             <strong class="text-capitalize">${d.name}</strong>
             <div class="mt-2">
@@ -217,7 +214,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const d = await getPokemonByNameOrUrl(name);
       currentDetail = d;
 
-      // Verificación: si algún id falta, esto lo detecta inmediatamente
+      // Verificación: si algún id falta, error claro
       ['detailTitle','detailImg','detailWeight','detailHeight','detailAbilities','statsChart','favToggleBtn']
         .forEach(id => { if (!document.getElementById(id)) throw new Error(`Falta #${id} en el DOM`); });
 
@@ -254,9 +251,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // (Opcional) Exponer para probar desde consola: openDetail('pikachu')
+  // Exponer para pruebas manuales: openDetail('pikachu')
   window.openDetail = openDetail;
 
   // Vista inicial
   switchView('view-home');
-})
+});

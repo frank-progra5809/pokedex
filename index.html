@@ -17,7 +17,14 @@
 <body class="bg-light">
     <nav class="nabvar navbar-expend-lg bg-body-tertiary shadow-sm">
         <div class="container">
-            <a href="#" id="goHome">Pokedex</a>
+          <a class="navbar-brand d-flex align-items-center" href="#" id="goHome">
+  <img src="https://raw.githubusercontent.com/PokeAPI/media/master/logo/pokeapi_256.png"
+       alt="Pokédex"
+       width="128" height="64"
+       class="me-2">
+  <span class="fw-bold"></span>
+</a>
+           <!-- <a href="#" id="goHome">Pokedex</a> -->
             <div class="ms-auto d-flex gap-2">
                 <button class="btn btn-outline-primary" id="goPokedex">Pokedex</button>
                 <button class="btn btn-primary" id="goFavs">Favoritos</button>
@@ -65,7 +72,7 @@
     <!-- seccion de favoritos -->
     <section class="container py-4 d-none" id="view-favs">
         <h2>Favoritos</h2>
-        <div class="row" id="FavsWrap"></div>
+        <div class="row" id="favsWrap"></div>
     </section>
     <!-- Modal Detalle -->
 <!-- Modal Detalle -->
